@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Policy Comparison at 20\% Maintainer Review Budget (Mean across 5 Seeds, Oct 2024 Evaluation Stream).}
+\label{tab:main_results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Policy} & \textbf{Unrev. Harm} $\downarrow$ & \textbf{Prevented (\%)} $\uparrow$ & \textbf{Max Gap} $\downarrow$ & \textbf{Util. (\%)} & \textbf{Delay (m)} \\
+\midrule
+Random & 29,979.4 & 16.6\% & 0.024 & 99.8\% & 4.4 \\
+Fixed Threshold (HITL) & 28,139.7 & 21.7\% & 0.134 & 99.8\% & 4.5 \\
+Greedy-by-Harm & 20,313.7 & 43.5\% & 0.026 & 99.8\% & 4.8 \\
+Primal-Dual (No Fairness) & 15,557.2 & 56.7\% & 0.251 & 107.7\% & 4.6 \\
+\textbf{Primal-Dual Fair (Ours)} & 23,944.0 & 33.4\% & 0.041 & 125.9\% & 4.2 \\
+Rolling ILP (CP-SAT) & 13,070.5 & 63.6\% & 0.332 & 99.9\% & 0.0 \\
+Offline Optimum (Oracle) & 11,426.0 & 68.2\% & 0.350 & 99.9\% & 0.0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

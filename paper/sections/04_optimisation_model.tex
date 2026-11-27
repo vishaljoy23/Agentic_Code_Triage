@@ -1,0 +1,43 @@
+\section{Online Fairness-Constrained Escalation Model}
+\label{sec:optimisation}
+
+\subsection{Expected Harm and Constrained Assignment}
+For each arriving agent proposal $i$ from contributor group $g(i) \in \mathcal{G}$, we define the expected harm if executed without human review as:
+\begin{equation}
+    h_i = p_i \cdot s_i \cdot w_{g(i)},
+\end{equation}
+where $p_i \in [0, 1]$ is the calibrated error probability, $s_i > 0$ is the action severity (\texttt{merge\_pr}: 100, \texttt{close\_slop}: 50, \texttt{close\_duplicate}: 35, \texttt{request\_changes}: 20, \texttt{label\_only}: 5, \texttt{reply\_only}: 3, doubled when touching security-sensitive paths), and $w_{g(i)}$ weights newcomer retention ($1.5$ for first-time contributors, $1.0$ for returning).
+
+Let $x_{ik} \in \{0, 1\}$ indicate whether action $i$ is escalated to maintainer $k \in \{1, \dots, K\}$, with review duration $t_{ik}$ (minutes) and error-catch probability $e_{ik} = e^{\text{base}}_{ik} \cdot (1 - r_{\text{rubber}, k})$, which explicitly discounts maintainer effectiveness by automation-bias rubber-stamping susceptibility~\cite{bucinca2021trust}. Over a time window with remaining review budgets $C_k(t)$ and SLA delay bound $D_{\max}$, we minimize expected unreviewed harm:
+\begin{align}
+    \min_{x \in \{0,1\}^{N \times K}} \quad & \sum_{i=1}^{N} h_i \left(1 - \sum_{k=1}^{K} e_{ik} x_{ik}\right) \label{eq:obj} \\
+    \text{s.t.} \quad & \sum_{k=1}^{K} x_{ik} \le 1 && \forall i, \label{eq:single} \\
+    & \sum_{i=1}^{N} t_{ik} x_{ik} \le C_k(t) && \forall k, \label{eq:cap} \\
+    & W_k(t) \le D_{\max} && \forall k \text{ with } x_{ik}=1, \label{eq:queue} \\
+    & |M_g(t) - M(t)| \le \varepsilon && \forall g \in \mathcal{G}, \label{eq:fair} \\
+    & \sum_{k=1}^{K} x_{ik} = 1 && \forall i \in \mathcal{H}_{\text{hard}}, \label{eq:hard}
+\end{align}
+where $W_k(t)$ is maintainer $k$'s projected virtual queue waiting time ($M/M/1$ backlog plus $t_{ik}$), $M_g(t)$ is the 7-day sliding-window share of agent errors in group $g$ that went unreviewed, and $\mathcal{H}_{\text{hard}}$ enforces mandatory review for PR merges and security-sensitive paths.
+
+\subsection{Online Primal-Dual Threshold Policy}
+Because events arrive sequentially without knowledge of future surges, solving~\eqref{eq:obj}--\eqref{eq:hard} in hindsight is infeasible online. Introducing nonnegative dual shadow prices $\lambda_k \ge 0$ for maintainer $k$'s capacity constraint~\eqref{eq:cap} and $\mu_g \ge 0$ for group $g$'s fairness constraint~\eqref{eq:fair}, the Lagrangian net marginal benefit of assigning action $i$ to maintainer $k$ is:
+\begin{equation}
+    \text{Score}(i, k) = h_i \cdot e_{ik} - \lambda_k(t) \cdot t_{ik} + \mu_{g(i)}(t).
+    \label{eq:score}
+\end{equation}
+For each arriving proposal $i$:
+\begin{enumerate}
+    \item If $i \in \mathcal{H}_{\text{hard}}$, escalate to $k^* = \arg\max_k (h_i e_{ik} - \lambda_k t_{ik})$.
+    \item Otherwise, among capacity- and SLA-feasible maintainers ($C_k(t) \ge t_{ik}$ and $W_k(t) + t_{ik} \le D_{\max}$), compute $k^* = \arg\max_k \text{Score}(i, k)$. Escalate to $k^*$ if $\text{Score}(i, k^*) > 0$; else auto-execute in sandbox with AI disclosure.
+    \item \textbf{Capacity Dual Update:} Following online knapsack potential pricing~\cite{mehta2007adwords,zhou2008budget}, let $u_k(t) = 1 - C_k(t)/B_k$ be budget utilization:
+    \begin{equation}
+        \lambda_k(t) = \lambda_{\min} \left(\exp\left(\alpha_\lambda \cdot u_k(t)\right) - 1\right).
+    \end{equation}
+    As $u_k(t) \to 1$, $\lambda_k(t)$ rises sharply, preserving remaining hours for severe errors and Hacktoberfest surges.
+    \item \textbf{Fairness Dual Update:} Using live sliding-window miss rates $M_g(t)$ and wrongful-close pressure $\text{WCR}_g(t)$ from M3, update $\mu_g$ via projected online dual ascent:
+    \begin{multline}
+        \mu_g(t+1) = \max\Big(0,\; \mu_g(t) + \eta_\mu \big(M_g(t) - M(t) - \varepsilon \\
+        + 0.5[\text{WCR}_g(t) - \varepsilon]_+\big)\Big).
+    \end{multline}
+\end{enumerate}
+Whenever a contributor group drifts above the fairness tolerance $\varepsilon$, $\mu_g$ rises immediately, lifting~\eqref{eq:score} for subsequent arrivals from group $g$ until parity is restored. We benchmark this online rule against exact \textbf{Rolling-Horizon ILP} and \textbf{Offline Hindsight Optimum} solutions computed via Google OR-Tools CP-SAT, as well as continuous LP relaxation duals via HiGHS.

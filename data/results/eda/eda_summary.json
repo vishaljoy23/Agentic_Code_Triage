@@ -1,0 +1,10 @@
+{
+  "total_events": 3600,
+  "issues_count": 3000,
+  "pr_count": 600,
+  "genuine_slop_count": 240,
+  "esl_proxy_share": 0.30833333333333335,
+  "median_body_words": 87.0,
+  "p90_body_words": 237.0,
+  "p99_body_words": 537.1199999999972
+}

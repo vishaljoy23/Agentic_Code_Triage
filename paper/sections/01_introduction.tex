@@ -1,0 +1,26 @@
+\section{Introduction}
+\label{sec:intro}
+
+Popular open-source software (OSS) repositories operate under severe maintainer attention scarcity. Small volunteer teams must continuously triage high-velocity streams of bug reports, feature requests, questions, and pull requests (PRs). Recently, this load has been exacerbated by bursts of low-quality, LLM-generated submissions (``AI slop''), particularly during community events such as Hacktoberfest. In response, repositories increasingly deploy autonomous LLM-based triage agents that label issues, detect duplicates, filter low-quality PRs, draft responses, and close submissions~\cite{yao2023react}.
+
+While autonomous triage reduces routine workload, every automated action carries asymmetric downside risk. Mislabeling a minor question is easily reversed; wrongfully closing a first-time contributor's valid bug report or PR discourages newcomer participation~\cite{steinmacher2015systematic}; and mistakenly approving a PR touching authentication or cryptographic paths introduces severe supply-chain risk. Current human-in-the-loop (HITL) agent frameworks manage this risk through static rules (``always ask before merging'') or fixed confidence thresholds (escalating whenever an LLM's self-reported confidence falls below $\tau$). However, fixed-threshold oversight suffers from three fundamental flaws:
+\begin{enumerate}
+    \item \textbf{Resource and Severity Blindness:} Fixed thresholds ignore finite maintainer review hours, queueing delays, and the asymmetric severity of mistakes, causing reviewer budgets to exhaust early during surges while leaving later high-harm actions unreviewed.
+    \item \textbf{Uncalibrated Confidence and Hidden Group Bias:} LLMs are systematically overconfident when verbalizing uncertainty~\cite{xiong2024can}, and AI-text detectors misclassify non-native English (ESL) prose as AI-generated at markedly higher rates than native writing~\cite{liang2023gpt}. Under a fixed threshold, overconfident false positives from an automated ``slop filter'' silently close genuine newcomer and ESL contributions without human review.
+    \item \textbf{Imperfect Human Oversight:} Prior learning-to-defer work typically assumes an always-available, infallible human expert~\cite{madras2018predict,mozannar2023who}, overlooking both capacity constraints and human automation bias (rubber-stamping)~\cite{bucinca2021trust}.
+\end{enumerate}
+
+To address these gaps, we reframe human oversight of an LLM triage agent as an \textbf{online, fairness-constrained Operations Research (OR) resource allocation problem over a live event stream}. Instead of asking ``is the agent confident?'', our framework asks ``where does a scarce minute of maintainer attention prevent the most expected harm while bounding disparities across contributor groups?'' Specifically, we investigate three research questions:
+\begin{itemize}
+    \item \textbf{RQ1:} Does a capacity-aware, harm-weighted online primal-dual escalation policy leave significantly less harm unreviewed than a fixed confidence threshold or greedy policy at equal reviewer effort?
+    \item \textbf{RQ2:} Do threshold-based policies and AI-slop detectors produce unequal miss rates and wrongful-close rates for first-time and non-native English contributors, and can an online fairness dual price close the gap?
+    \item \textbf{RQ3:} What is the ``price of fairness''---the additional unreviewed harm or reviewer effort required to satisfy increasingly tight streaming fairness bounds $\varepsilon$?
+\end{itemize}
+
+\paragraph{Contributions.} Our work makes four core contributions:
+\begin{enumerate}
+    \item \textbf{End-to-End Streaming Oversight Architecture:} We integrate event-time stream processing (Redpanda/Kafka and Bytewax-compatible sliding/tumbling windows with EWMA burst and Page-Hinkley drift detection) with a multi-node LangGraph specialist triage agent and per-group isotonic confidence recalibration.
+    \item \textbf{Online Primal-Dual Escalation with Live Fairness Pricing:} We formulate maintainer oversight as an online Generalized Assignment Problem (GAP) with queueing SLA constraints ($W_k \le D_{\max}$) and a live sliding-window group miss-rate constraint ($|M_g - M| \le \varepsilon$). We derive a fast online primal-dual threshold rule using exponential capacity shadow prices ($\lambda_k$) and online subgradient fairness prices ($\mu_g$), benchmarked against exact rolling-horizon and offline hindsight CP-SAT integer linear programs.
+    \item \textbf{Downstream Bias Audit \& Automation-Bias Modeling:} We measure the downstream impact of ESL-biased slop detection on autonomous closes in OSS triage and incorporate reviewer rubber-stamping ($r_{\text{rubber}}$) directly into the expected harm-reduction objective.
+    \item \textbf{Accountability and Contestability Loop:} Every autonomous action is logged in a sandbox audit store with mandatory AI disclosure and an appeal path whose reversals feed back into live fairness prices and confidence recalibration.
+\end{enumerate}

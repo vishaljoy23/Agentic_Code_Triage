@@ -1,0 +1,54 @@
+\section{Empirical Results and Ethical Analysis}
+\label{sec:results}
+
+\subsection{RQ1: Capacity-Aware Harm Reduction vs. Baselines}
+Table~\ref{tab:main_results} and Figure~\ref{fig:harm_budget} summarize policy performance across reviewer budgets on the 2,520-event held-out October 2024 stream (mean over 5 seeds). At a 20\% maintainer review budget, the standard HITL \textbf{Fixed Threshold} policy leaves 28,139.7 units of realized harm unreviewed (preventing only 21.7\% of total harm), barely outperforming \textbf{Random} escalation (29,979.4; 16.6\%). Myopic \textbf{Greedy-by-Harm} improves harm prevention to 43.5\% (20,313.7 unreviewed harm), but exhausts maintainer budgets prematurely before late-month Hacktoberfest surges.
+
+By contrast, our capacity-aware \textbf{Primal-Dual (No Fairness)} policy reduces unreviewed harm to \textbf{15,557.2} (56.7\% harm prevented)---a \textbf{44.7\% reduction in unreviewed harm} relative to Fixed Threshold at comparable effort, capturing 83.1\% of the hindsight \textbf{Offline Optimum} (11,426.0; 68.2\%) and closely tracking the \textbf{Rolling ILP} benchmark (13,070.5; 63.6\%). Enforcing live group miss-rate parity ($\varepsilon = 0.03$), \textbf{Primal-Dual Fair (Ours)} still outperforms Fixed Threshold by 11.7 percentage points in harm prevented (33.4\% vs.\ 21.7\%; 23,944.0 unreviewed harm) while keeping mean queueing delay well within the 180-minute SLA (4.2 minutes). Continuous LP relaxation via HiGHS confirms positive shadow prices $\lambda_k^{\text{LP}} \in [4.95, 7.22]$ harm units per review minute across the four maintainers, validating the magnitude of our online capacity dual prices.
+
+\input{tables/tab1_main_results}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig2_harm_vs_budget.pdf}
+    \caption{Realized unreviewed harm across maintainer review budgets (10\%--30\% of stream demand, 5-seed mean $\pm$ SD). Capacity-aware primal-dual policies consistently outperform fixed-threshold and greedy baselines.}
+    \label{fig:harm_budget}
+\end{figure}
+
+\subsection{RQ2: Non-Native English Bias Audit and Fairness Enforcement}
+Table~\ref{tab:bias_audit} and Figure~\ref{fig:fairness} present the downstream bias audit of the automated slop detector and threshold-based oversight. Reproducing the linguistic disparity identified by Liang et al.~\cite{liang2023gpt}, the naive perplexity/burstiness slop detector exhibits a \textbf{62.2\% false-positive rate} on genuine \texttt{first\_time\_esl} submissions and \textbf{58.3\%} on \texttt{returning\_esl} submissions, compared to \textbf{0.0\%} on native English submissions.
+
+Under a \textbf{Fixed Confidence Threshold}, LLM overconfidence masks these errors: raw verbalized Expected Calibration Error (ECE) reaches 0.492 on \texttt{first\_time\_esl} and 0.552 on \texttt{returning\_esl} (vs.\ 0.130--0.151 for native contributors). Consequently, Fixed Threshold leaves \textbf{83.8\%} of \texttt{first\_time\_esl} errors unreviewed and wrongfully auto-closes \textbf{49.6\%} of genuine \texttt{first\_time\_esl} contributions (vs.\ only 2.3\% for \texttt{first\_time\_native}). Per-group Isotonic Regression recalibration slashes overall ECE by \textbf{93.7\%} (from 0.225 down to 0.014; Figure~\ref{fig:calib_bias}a).
+
+Crucially, unconstrained harm-optimizing policies (\texttt{Primal-Dual No Fairness}, \texttt{Rolling ILP}, \texttt{Offline Opt}) exhibit large miss-rate disparities in the opposite direction ($\max_g |M_g - M| \in [0.251, 0.350]$), because concentrating all review minutes on high-severity ESL slop closes leaves low-severity native errors largely unreviewed. Adding the live fairness dual price $\mu_g$ (\textbf{Primal-Dual Fair}) compresses the maximum group miss-rate gap to \textbf{0.041} (down from 0.134 under Fixed Threshold and 0.251 without fairness), equalizing miss rates across all four groups ($63.4\%$--$72.6\%$) while cutting \texttt{first\_time\_esl} wrongful auto-closes from 49.6\% to 40.9\% and \texttt{returning\_esl} from 45.9\% to 34.8\%.
+
+\input{tables/tab2_bias_audit}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig3_group_fairness_gap.pdf}
+    \caption{RQ2: (a) Wrongful auto-close rates on genuine submissions by contributor group; (b) per-group unreviewed error miss rates $M_g$ under Fixed Threshold vs.\ Primal-Dual Fair.}
+    \label{fig:fairness}
+\end{figure}
+
+\subsection{RQ3: The Price of Fairness and Live Dual Dynamics}
+Figure~\ref{fig:pof}a sweeps the fairness tolerance $\varepsilon \in \{0.01, 0.02, 0.03, 0.05, 0.08, 0.10, 0.15, \infty\}$ at 20\% budget to trace the \textbf{Price of Fairness} Pareto frontier. Relaxing fairness completely ($\varepsilon = \infty$) achieves 15,592.0 unreviewed harm at a 25.0\% max group disparity. Tightening $\varepsilon$ to 0.10--0.05 reduces max group disparity to 3.9\%--4.8\% at an extra unreviewed harm cost of +44.6\% to +49.6\%; pushing to $\varepsilon = 0.01$ further tightens disparity to 3.7\% at +59.4\% extra harm. Figure~\ref{fig:pof}b illustrates the live streaming dynamics: $\bar{\lambda}(t)$ rises smoothly as weekly budgets deplete, while $\mu_{\text{FT-ESL}}(t)$ spikes rapidly whenever sliding-window disparity breaches $\varepsilon$, automatically redirecting scarce review capacity to under-reviewed groups.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig4_price_of_fairness.pdf}
+    \caption{RQ3: (a) Price of Fairness Pareto frontier trading off max group miss-rate gap against extra unreviewed harm (\%); (b) live shadow price trajectories $\bar{\lambda}(t)$ and $\mu_g(t)$ over October 2024.}
+    \label{fig:pof}
+\end{figure}
+
+\subsection{Automation Bias Sensitivity and Contestability Appeals}
+Figure~\ref{fig:calib_bias}b evaluates reviewer over-reliance (rubber-stamping rate $r_{\text{rubber}} \in [0, 0.5]$~\cite{bucinca2021trust}). As rubber-stamping increases from 0\% to 50\%, realized harm prevented drops nearly in half (from 37.0\% to 18.6\%), confirming that human oversight cannot be treated as an infallible oracle; explicitly modeling $e_{ik} = e^{\text{base}}_{ik}(1 - r_{\text{rubber}})$ enables routing critical escalations toward lower-bias reviewers and justifies cognitive-forcing UI prompts at low-to-moderate bias levels ($r_{\text{rubber}} \le 0.2$).
+
+Finally, in our contestability evaluation (Experiment 6), the sandbox audit log recorded 277 maintainer review overrides and 198 contributor appeals of wrongful autonomous closes; \textbf{183 of 198 appeals (92.4\%)} were successfully reversed with a \textbf{mean time to reversal of 7.16 hours}, feeding directly back into the streaming state to recalibrate confidence and adjust $\mu_g$.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig5_calibration_and_automation_bias.pdf}
+    \caption{(a) Per-group Expected Calibration Error before vs.\ after Isotonic Regression; (b) impact of reviewer rubber-stamping rate $r_{\text{rubber}}$ on realized harm prevented.}
+    \label{fig:calib_bias}
+\end{figure}

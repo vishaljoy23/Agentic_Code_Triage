@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{Group-Level Slop Detector Bias Audit and Wrongful Auto-Close Rates at 20\% Budget.}
+\label{tab:bias_audit}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Contributor Group} & \textbf{Naive Slop FPR} & \textbf{Fixed Thresh. WCR} & \textbf{Ours WCR} & \textbf{Ours Miss $M_g$} \\
+\midrule
+First-Time Native & 0.0\% & 2.3\% & 2.7\% & 69.1\% \\
+First-Time ESL & 62.2\% & 49.6\% & 40.9\% & 68.6\% \\
+Returning Native & 0.0\% & 2.0\% & 2.3\% & 72.6\% \\
+Returning ESL & 58.3\% & 45.9\% & 34.8\% & 63.4\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

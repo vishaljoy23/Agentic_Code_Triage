@@ -1,0 +1,13 @@
+{
+  "total_appeals_filed": 198,
+  "appeals_reversed": 183,
+  "appeal_success_rate": 0.9242424242424242,
+  "mean_time_to_reversal_hours": 7.156728934268328,
+  "maintainer_overrides_logged": 277,
+  "lp_relaxation_shadow_prices": {
+    "m_alex": 6.877759950677119,
+    "m_priya": 7.224504984840642,
+    "m_mateo": 5.945868287537044,
+    "m_sara": 4.954791775975349
+  }
+}

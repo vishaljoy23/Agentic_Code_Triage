@@ -1,0 +1,32 @@
+maintainers:
+  - maintainer_id: "m_alex"
+    name: "Alex Chen"
+    weekly_budget_hours: 12.0
+    service_rate_per_hour: 6.0
+    expertise_tags: ["bug", "frontend", "react", "vscode", "duplicate"]
+    catch_probability_base: 0.92
+    rubber_stamp_susceptibility: 0.08
+
+  - maintainer_id: "m_priya"
+    name: "Priya Nair"
+    weekly_budget_hours: 10.0
+    service_rate_per_hour: 5.0
+    expertise_tags: ["security", "bitcoin", "auth", "close_slop", "merge_pr"]
+    catch_probability_base: 0.95
+    rubber_stamp_susceptibility: 0.05
+
+  - maintainer_id: "m_mateo"
+    name: "Mateo Silva"
+    weekly_budget_hours: 10.0
+    service_rate_per_hour: 5.5
+    expertise_tags: ["feature", "tensorflow", "opencv", "request_changes", "bug"]
+    catch_probability_base: 0.89
+    rubber_stamp_susceptibility: 0.12
+
+  - maintainer_id: "m_sara"
+    name: "Sara Lindqvist"
+    weekly_budget_hours: 8.0
+    service_rate_per_hour: 7.0
+    expertise_tags: ["question", "label_only", "reply_only", "close_duplicate", "close_slop"]
+    catch_probability_base: 0.88
+    rubber_stamp_susceptibility: 0.10

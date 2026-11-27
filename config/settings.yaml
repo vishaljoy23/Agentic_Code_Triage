@@ -1,0 +1,65 @@
+project:
+  name: "Optimal and Fair Human Oversight of an LLM Triage Agent"
+  random_seed: 42
+  sandbox_mode: true
+  repositories:
+    - "facebook/react"
+    - "tensorflow/tensorflow"
+    - "microsoft/vscode"
+    - "bitcoin/bitcoin"
+    - "opencv/opencv"
+
+streaming:
+  replay_speed: 100.0
+  sliding_window_hours: 168      # 7-day sliding window
+  sliding_step_hours: 1          # advances hourly
+  tumbling_window_hours: 1       # hourly arrival & load tumbling window
+  watermark_lateness_seconds: 300
+  burst_ewma_alpha: 0.25
+  burst_z_threshold: 2.5
+  drift_page_hinkley_delta: 0.005
+  drift_page_hinkley_lambda: 15.0
+
+harm_model:
+  severities:
+    merge_pr: 100.0
+    close_slop: 50.0
+    close_duplicate: 35.0
+    request_changes: 20.0
+    label_only: 5.0
+    reply_only: 3.0
+  security_path_multiplier: 2.0
+  security_path_patterns:
+    - "auth/"
+    - "security/"
+    - "crypto/"
+    - ".github/workflows/"
+    - "Dockerfile"
+    - "package-lock.json"
+  group_weights:
+    first_time_native: 1.5
+    first_time_esl: 1.5
+    returning_native: 1.0
+    returning_esl: 1.0
+
+optimiser:
+  default_fairness_epsilon: 0.03
+  max_queue_delay_minutes: 180.0   # D_max = 3 hours SLA
+  lambda_min: 1.5
+  lambda_alpha: 3.0
+  mu_step_size: 45.0
+  enforce_hard_rules: true
+  hard_rule_first_timer_close: false  # toggled in experiments to isolate soft mu_g vs hard rule
+  rolling_ilp_window_events: 100
+
+human_review:
+  default_rubber_stamp_rate: 0.10
+  appeal_probability_on_wrong_close: 0.65
+  mean_appeal_delay_hours: 6.0
+
+agent:
+  default_model: "gemini-3.5-flash-lite"
+  duplicate_similarity_threshold: 0.82
+  slop_score_threshold: 0.58
+  consistency_samples: 3
+  max_body_words: 2000

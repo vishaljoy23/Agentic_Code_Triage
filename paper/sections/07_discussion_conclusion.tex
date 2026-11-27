@@ -1,0 +1,14 @@
+\section{Discussion, Ethical Impact, and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Ethical Considerations and Privacy of Group Proxies.}
+Enforcing group fairness inside a live triage stream requires tracking aggregate per-group error and wrongful-close rates. Crucially, in our design, linguistic/ESL proxies are \emph{never} used punitively to lower contributor scores or restrict access; they exist solely for aggregate sliding-window auditing and for lifting protective human-review priority ($\mu_g \ge 0$) when automated slop detectors exhibit disparate false positives. In production deployments, repositories can replace automated linguistic proxies with voluntary contributor opt-in telemetry, first-time contributor flags (\texttt{FIRST\_TIME\_CONTRIBUTOR}), or periodic blind external audits.
+
+\paragraph{Sandbox Safety and Contestability.}
+All experiments execute strictly in sandbox mode with zero writes to public GitHub repositories. Every autonomous decision produces an immutable audit record containing calibrated uncertainty, expected harm, dual shadow prices, a natural-language rationale, mandatory AI authorship disclosure, and a one-click appeal link. Our contestability experiment demonstrates that pairing proactive fairness pricing with reactive appeals creates defense-in-depth for open-source newcomers.
+
+\paragraph{Limitations and Future Work.}
+First, our evaluation replays historical/structured GitHub activity with simulated imperfect reviewers; longitudinal field studies with live volunteer maintainers are an important next step to measure real cognitive-forcing fatigue. Second, while our online primal-dual rule achieves strong empirical competitive ratios against the offline CP-SAT oracle, extending the theoretical regret analysis to non-stationary adversarial bursts remains promising future work.
+
+\paragraph{Conclusion.}
+We presented an end-to-end streaming human-oversight framework for LLM-based open-source issue and PR triage that unifies Operations Research, Stream Processing, and Ethical AI. By reframing escalation from a fixed confidence threshold into an online fairness-constrained generalized assignment problem driven by live capacity ($\lambda_k$) and fairness ($\mu_g$) shadow prices, our framework substantially lowers unreviewed harm at equal maintainer effort, eliminates disproportionate wrongful auto-closes against first-time non-native English contributors, quantifies the price of fairness transparently, and preserves accountability through mandatory AI disclosures and contestability feedback loops.

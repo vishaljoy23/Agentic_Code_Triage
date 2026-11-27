@@ -1,0 +1,20 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Datasets and Event Stream.}
+We evaluate on a 3,600-event October 2024 GitHub stream spanning five active repositories (\texttt{facebook/react}, \texttt{tensorflow/tensorflow}, \texttt{microsoft/vscode}, \texttt{bitcoin/bitcoin}, \texttt{opencv/opencv}), combining 3,000 labeled issues aligned with the NLBSE'24 classification benchmark (\texttt{bug}, \texttt{feature}, \texttt{question}) and 600 pull requests containing 240 Hacktoberfest AI-slop bursts and 57 security-sensitive PRs. Arrival timestamps follow empirical October 2024 diurnal and weekday/weekend patterns (weekdays $>2\times$ weekend volume; peak arrivals 13:00--15:00 UTC). Contributor records are partitioned into four audit groups: \texttt{first\_time\_native}, \texttt{first\_time\_esl}, \texttt{returning\_native}, and \texttt{returning\_esl}. We split the stream chronologically: the first 30\% (1,080 events) trains the initial per-group Isotonic Regression calibrator, and the remaining 70\% (2,520 events) forms the held-out evaluation stream.
+
+\paragraph{Maintainer Profiles and Budgets.}
+We model $K=4$ heterogeneous maintainers with distinct weekly capacity shares, service rates ($5.0$--$7.0$ reviews/hour), repository/security expertise tags, error-catch probabilities ($0.88$--$0.95$), and baseline rubber-stamping susceptibility ($0.05$--$0.12$). We sweep total team review budgets across $\{10\%, 15\%, 20\%, 25\%, 30\%\}$ of total stream review demand and set the queueing SLA bound to $D_{\max}=180$ minutes.
+
+\paragraph{Baselines and Benchmarks.}
+Every policy replays the identical cached stream of calibrated \texttt{AgentProposal} events across 5 random seeds:
+\begin{enumerate}
+    \item \textbf{Random:} Escalates uniformly at random at the target budget rate.
+    \item \textbf{Fixed Threshold (HITL):} Standard baseline escalating when raw verbalized confidence $c_{\text{verb}} < \tau$, with $\tau$ tuned to match the budget.
+    \item \textbf{Greedy-by-Harm:} Escalates whenever $h_i \ge \tau_h$ without capacity dual prices $\lambda_k$ or fairness prices $\mu_g$.
+    \item \textbf{Primal-Dual (No Fairness):} Our online algorithm with capacity pricing $\lambda_k$ and queue SLA, setting $\mu_g \equiv 0$ ($\varepsilon = \infty$).
+    \item \textbf{Primal-Dual Fair (Proposed):} Our full online algorithm enforcing $|M_g - M| \le \varepsilon$ (default $\varepsilon = 0.03$).
+    \item \textbf{Rolling-Horizon ILP (CP-SAT):} Exact binary assignment ILP solved via Google OR-Tools CP-SAT over 150-event windows.
+    \item \textbf{Offline Optimum (Oracle):} Exact CP-SAT integer program with full hindsight over the entire stream, establishing the theoretical lower bound on unreviewed harm.
+\end{enumerate}
